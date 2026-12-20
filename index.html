@@ -103,4 +103,97 @@
 </dialog>
 <script src="app.js?v=03f77d48">
 </script>
+<style>
+#bnchat { position:fixed; right:max(20px, env(safe-area-inset-right)); bottom:max(20px, env(safe-area-inset-bottom)); z-index:30; font:15px/1.45 Arial,sans-serif; color:#46261d }
+#bnchat * { box-sizing:border-box }
+#bnchat [hidden] { display:none!important }
+#bnchat-launch { background:#991525; color:#fff9eb; border:1px solid #e1b66d; border-radius:30px; padding:13px 18px; display:flex; gap:9px; align-items:center; box-shadow:0 6px 24px #54121c38; font-weight:bold; margin-left:auto }
+#bnchat-launch svg { width:22px;height:22px }
+#bnchat-panel { width:min(365px, calc(100vw - 32px)); height:min(510px, calc(100dvh - 100px)); min-height:0; margin-bottom:12px; background:#fffbf3; border:1px solid #e1b66d; border-radius:20px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 12px 45px #54121c35 }
+#bnchat-head { display:flex; align-items:center; gap:10px; padding:13px 15px; color:#fff9eb; background:#991525 }
+#bnchat-avatar { display:grid; place-items:center; background:#fff1cf; color:#991525; width:40px; height:40px; border-radius:50%; font-size:23px; flex:none }
+#bnchat-head strong { display:block; font-size:16px }
+#bnchat-head small { display:block; color:#ffe5b3; font-size:11px }
+#bnchat-close { margin-left:auto; color:white; font-size:28px; line-height:1; width:36px; height:36px }
+#bnchat-log { flex:1; min-height:0; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:9px; overscroll-behavior:contain }
+.bnchat-item { max-width:89%; padding:9px 12px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; flex:none }
+.bnchat-bot { background:#f7e6d2; align-self:flex-start; border-bottom-left-radius:4px }
+.bnchat-user { background:#991525; color:white; align-self:flex-end; border-bottom-right-radius:4px }
+#bnchat-quick { display:flex; flex-wrap:wrap; padding:0 12px 10px; gap:6px }
+#bnchat-quick button { background:white; color:#991525; border:1px solid #e8c998; border-radius:20px; padding:6px 10px; font-size:12px }
+#bnchat-form { display:flex; align-items:center; gap:7px; padding:10px 12px; border-top:1px solid #efdcc2; }
+#bnchat-input { flex:1; min-width:0; border-radius:24px; padding:10px 12px; font-size:16px }
+#bnchat-send { background:#991525; color:#fff9eb; border-radius:50%; display:grid; place-items:center; width:42px; height:42px; flex:none }
+#bnchat button:focus-visible { outline:2px solid #c58926; outline-offset:2px }
+#bnchat-note { padding:0 12px 9px; text-align:center; font-size:11px; color:#775c48 }
+body:has(dialog[open]) #bnchat { visibility:hidden }
+@media(max-width:480px) { #bnchat { right:12px; bottom:max(12px,env(safe-area-inset-bottom)) } #bnchat-panel { width:min(365px,calc(100vw - 24px)); height:min(510px,calc(100dvh - 85px)) } #bnchat-launch { padding:12px 15px; } }
+</style>
+<div id="bnchat">
+  <section id="bnchat-panel" aria-label="Chat tư vấn BabyNest" hidden>
+    <div id="bnchat-head">
+      <span id="bnchat-avatar" aria-hidden="true">✿</span>
+      <div><strong>Tư vấn BabyNest</strong><small>Trợ lý tự động · Bản demo</small></div>
+      <button id="bnchat-close" type="button" aria-label="Đóng khung chat">×</button>
+    </div>
+    <div id="bnchat-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Cuộc trò chuyện"></div>
+    <div id="bnchat-quick" aria-label="Câu hỏi nhanh">
+      <button type="button">Giá các combo</button>
+      <button type="button">Chọn combo cho bé</button>
+      <button type="button">Giao hàng</button>
+      <button type="button">Thanh toán QR</button>
+    </div>
+    <form id="bnchat-form">
+      <input id="bnchat-input" aria-label="Tin nhắn của bạn" placeholder="Nhập tin nhắn..." maxlength="500" autocomplete="off" required>
+      <button type="submit" id="bnchat-send" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
+    </form>
+    <div id="bnchat-note">Tin nhắn chỉ hiển thị trên thiết bị này.</div>
+  </section>
+  <button id="bnchat-launch" type="button" aria-controls="bnchat-panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11.5h.01m4 0h.01m4 0h.01" stroke-width="3"/></svg><span>Nhắn tin</span></button>
+</div>
+<script>
+(function(){
+  'use strict';
+  const el=id=>document.getElementById(id);
+  const panel=el('bnchat-panel'), launch=el('bnchat-launch'), log=el('bnchat-log'), input=el('bnchat-input');
+  function toggle(open){
+    panel.hidden=!open;
+    launch.setAttribute('aria-expanded',String(open));
+    if(open) { log.scrollTop=log.scrollHeight; if(matchMedia('(pointer:fine)').matches) input.focus(); }
+    else launch.focus();
+  }
+  function append(who,message){
+    const row=document.createElement('div');
+    row.className='bnchat-item bnchat-'+who;
+    row.textContent=message;
+    log.appendChild(row);
+    log.scrollTop=log.scrollHeight;
+  }
+  function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
+  function answer(message){
+    const q=normalize(message);
+    const matches=(r)=>r.test(q);
+    if(matches(/thanh toan|chuyen khoan|\bqr\b|techcombank|\bcod\b|tra tien/)) return 'Bạn có thể chọn thanh toán khi nhận hàng, chuyển khoản QR Techcombank hoặc thanh toán trực tuyến mô phỏng. Vào giỏ hàng → Thanh toán thử → chọn phương thức. Đây là website demo, vui lòng không chuyển tiền thật.';
+    if(matches(/giao hang|van chuyen|\bship\b|phi giao|bao lau|ha noi|bac giang/)) return 'BabyNest dự kiến phục vụ Hà Nội và các tỉnh miền Bắc. Website đang trình diễn nên chưa giao hàng thật hoặc tính phí vận chuyển.';
+    if(matches(/kich co|size|co ao|thang tuoi|0.?3 thang|3.?6 thang/)) return 'Mỗi combo có 2 lựa chọn cỡ quần áo: 0–3 tháng và 3–6 tháng. Ba mẹ chọn cỡ khi mở chi tiết sản phẩm nhé!';
+    if(matches(/premium/)) return 'Combo Premium – 999.000 ₫. Có quần áo, khăn sữa, khăn tắm, tất, bỉm, khăn khô, bộ vệ sinh, bình sữa và cọ rửa.';
+    if(matches(/standard/)) return 'Combo Standard – 649.000 ₫. Gồm quần áo, khăn sữa, khăn tắm, tất, bỉm, khăn khô và bộ vệ sinh.';
+    if(matches(/basic/)) return 'Combo Basic – 399.000 ₫. Gồm 3 bộ quần áo, 5 khăn sữa, 1 khăn tắm và 2 đôi tất.';
+    if(matches(/\bgia\b|bao nhieu|bang gia|chi phi/)) return 'BabyNest có 3 combo Tết:\n• Basic: 399.000 ₫\n• Standard: 649.000 ₫\n• Premium: 999.000 ₫\nBạn có thể xem chi tiết hoặc so sánh tại mục Combo Tết.';
+    if(matches(/chon|tu van|goi nao|mua gi|combo|so sinh|qua tang/)) return 'Nếu đã có bỉm và bình sữa, bạn có thể chọn Basic. Standard bổ sung đồ vệ sinh và bỉm. Premium có thêm bình sữa, cọ rửa và khăn tắm. Ba mẹ muốn biết giá hay kích cỡ?';
+    if(matches(/dat hang|mua hang|mua ngay|gio hang|don hang/)) return 'Chọn combo và kích cỡ, nhấn Mua ngay hoặc Thêm vào giỏ hàng. Bạn có thể thử thanh toán và xem đơn gần nhất trên chính trình duyệt này.';
+    if(matches(/cam on|thank/)) return 'BabyNest cảm ơn bạn! Chúc ba mẹ và bé một mùa Tết ấm áp. 🌸';
+    if(matches(/xin chao|\bchao\b|\bhi\b|hello/)) return 'BabyNest xin chào! Mình có thể giúp bạn tìm hiểu về combo, giá, kích cỡ, giao hàng và cách thanh toán.';
+    return 'Mình chưa có câu trả lời cho nội dung này. Bạn hãy thử hỏi về giá combo, chọn đồ sơ sinh, kích cỡ, giao hàng hoặc thanh toán QR. Đây là trợ lý tự động phục vụ bản demo.';
+  }
+  function send(value){const t=value.trim();if(!t)return;append('user',t);append('bot',answer(t));}
+  launch.addEventListener('click',()=>toggle(panel.hidden));
+  el('bnchat-close').addEventListener('click',()=>toggle(false));
+  el('bnchat-form').addEventListener('submit',e=>{e.preventDefault();send(input.value);input.value='';});
+  el('bnchat-quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)send(b.textContent);});
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false);});
+  append('bot','BabyNest xin chào ba mẹ! 🌸\nMình có thể giúp bạn chọn combo Tết cho bé. Bạn muốn tìm hiểu điều gì?');
+})();
+</script>
+
 </html>
